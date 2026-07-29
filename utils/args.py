@@ -7,13 +7,29 @@ import sys
 import time
 from pathlib import Path
 
-from countrycode import codelist, countrycode
+try:
+    from countrycode import codelist, countrycode
+    VALID_COUNTRIES = [c for c in codelist['country.name.en'] if c and countrycode(c, origin='country.name.en', destination='iso2c')]
+    ISO2C_TO_NAME = {countrycode(c, origin='country.name.en', destination='iso2c').upper(): c for c in VALID_COUNTRIES}
+except ImportError:
+    from countrycode.countrycode import countrycode as _cc, data as _data
+    countrycode = _cc
+    _iso2c_list = _data['iso2c']
+    _name_list = _data['country_name']
+    VALID_COUNTRIES = []
+    ISO2C_TO_NAME = {}
+    for i, name in enumerate(_name_list):
+        if name:
+            VALID_COUNTRIES.append(name)
+            try:
+                code = _iso2c_list[i]
+                if code:
+                    ISO2C_TO_NAME[code.upper()] = name
+            except (IndexError, KeyError):
+                pass
 
 from asleep.config import config
 from asleep.geolocation import IPDenyGeolocationToIP
-
-VALID_COUNTRIES = [c for c in codelist['country.name.en'] if c and countrycode(c, origin='country.name.en', destination='iso2c')]
-ISO2C_TO_NAME = {countrycode(c, origin='country.name.en', destination='iso2c').upper(): c for c in VALID_COUNTRIES}
 
 
 def resolve_country(raw):
